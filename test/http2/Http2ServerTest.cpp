@@ -21,6 +21,7 @@
 #include <string>
 #include <string_view>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <thread>
 #include <unordered_map>
 #include <utility>
@@ -72,6 +73,12 @@ public:
 
     ~LoopbackH2Client() {
         close();
+    }
+
+    /// Makes pumpOnce() fail instead of blocking forever when the server never answers.
+    void setRecvTimeoutMs(int timeoutMs) {
+        const timeval tv {timeoutMs / 1000, (timeoutMs % 1000) * 1000};
+        (void)::setsockopt(m_fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
     }
 
     void close() {
@@ -452,6 +459,51 @@ TEST(Http2ServerTest, PeriodicHttp2PingMaintainsHealthyPeerLink) {
     }
 
     EXPECT_GE(client.pingsReceived, 1);
+    EXPECT_EQ(server.activeConnections(), 1U);
+
+    client.close();
+    EXPECT_TRUE(server.stop());
+}
+
+TEST(Http2ServerTest, DeferredStreamWithoutReplyGets504AndConnectionStaysUsable) {
+    Http2ServerConfig cfg {};
+    cfg.tcpConfig.bindAddress = "127.0.0.1";
+    cfg.tcpConfig.allowEphemeralPort = true;
+    cfg.deferredResponseTimeoutMs = 100; // Deadline when the request has no 3gpp-sbi-max-rsp-time
+
+    Http2Server server(cfg);
+    SbiTestNf nf {&server};
+    ASSERT_TRUE(server.start(&SbiTestNf::onRequest, &nf));
+
+    LoopbackH2Client client {};
+    ASSERT_TRUE(client.connectTo(server.localPort()));
+    client.setRecvTimeoutMs(3000);
+
+    // Stream 1: deferred and never answered by the NF -> 504 after the default deadline.
+    auto start = std::chrono::steady_clock::now();
+    ASSERT_EQ(client.submit("GET", "/hold-stream"), 1);
+    ASSERT_TRUE(client.waitForStreams(1));
+    EXPECT_GE(std::chrono::steady_clock::now() - start, std::chrono::milliseconds(100));
+    EXPECT_EQ(client.responses[1].status, 504);
+    EXPECT_EQ(client.responses[1].contentType, "application/problem+json");
+    EXPECT_NE(client.responses[1].body.find("TIMED_OUT_REQUEST"), std::string::npos);
+
+    // The NF's late reply is accepted into the queue but dropped by the reactor.
+    Http2Response lateReply {};
+    lateReply.statusCode = 200;
+    EXPECT_TRUE(server.submitResponseAsync(nf.heldConnId.load(std::memory_order_acquire), 1, lateReply));
+
+    // Stream 3: 3gpp-sbi-max-rsp-time (300 ms) overrides the default deadline.
+    start = std::chrono::steady_clock::now();
+    ASSERT_EQ(client.submit("GET", "/hold-stream", {{"3gpp-sbi-max-rsp-time", "300"}}), 3);
+    ASSERT_TRUE(client.waitForStreams(2));
+    EXPECT_GE(std::chrono::steady_clock::now() - start, std::chrono::milliseconds(300));
+    EXPECT_EQ(client.responses[3].status, 504);
+
+    // Stream 5: the same connection still serves normal requests.
+    ASSERT_EQ(client.submit("GET", "/health"), 5);
+    ASSERT_TRUE(client.waitForStreams(3));
+    EXPECT_EQ(client.responses[5].status, 200);
     EXPECT_EQ(server.activeConnections(), 1U);
 
     client.close();

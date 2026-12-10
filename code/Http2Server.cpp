@@ -6,10 +6,17 @@
 #include "Http2Server.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <new>
 #include <thread>
 #include <utility>
+
+namespace {
+
+constexpr std::uint32_t kHttp2InternalError = 0x2U; ///< RFC 9113 section 7 INTERNAL_ERROR.
+
+} // namespace
 
 Http2Server::Http2Server(Http2ServerConfig config) noexcept
     : m_config(std::move(config)) {
@@ -51,8 +58,12 @@ bool Http2Server::start(RequestCallback callback, void* userContext) noexcept {
     }
 
     TcpServerConfig effectiveTcpConfig = m_config.tcpConfig;
-    if (m_config.pingIntervalMs > 0 && effectiveTcpConfig.tickIntervalMs == 0) {
-        const std::uint32_t minCheckMs = std::min(m_config.pingIntervalMs, m_config.pingTimeoutMs);
+    if (effectiveTcpConfig.tickIntervalMs == 0) {
+        // The timer tick enforces deferred-response deadlines and, when enabled, PING keepalive.
+        std::uint32_t minCheckMs = m_config.deferredResponseTimeoutMs;
+        if (m_config.pingIntervalMs > 0) {
+            minCheckMs = std::min({minCheckMs, m_config.pingIntervalMs, m_config.pingTimeoutMs});
+        }
         effectiveTcpConfig.tickIntervalMs = std::clamp(minCheckMs / 2U, 10U, 250U);
     }
 
@@ -386,7 +397,9 @@ void Http2Server::handleWakeup() noexcept {
     (void)m_asyncQueue.drainAll(
         [this](std::int32_t connId, std::int32_t streamId, const Http2Response& resp) noexcept {
             ClientSession* session = findActiveSession(connId);
-            if (!session || !session->streamManager.isStreamOpen(streamId)) {
+            // Exactly one reply per deferred stream: drop late replies (after the 504 deadline),
+            // duplicates, and replies to closed or never-deferred streams.
+            if (!session || !session->streamManager.claimDeferredReply(streamId)) {
                 return;
             }
 
@@ -400,7 +413,7 @@ void Http2Server::handleWakeup() noexcept {
 }
 
 void Http2Server::handleTimerTick() noexcept {
-    if (!m_transport || m_config.pingIntervalMs == 0) {
+    if (!m_transport) {
         return;
     }
 
@@ -412,6 +425,11 @@ void Http2Server::handleTimerTick() noexcept {
         }
 
         ClientSession& session = *sessionPtr;
+        expireDeferredStreams(session, nowMs);
+        if (!session.active || m_config.pingIntervalMs == 0) {
+            continue; // Connection closed while expiring streams, or PING keepalive disabled.
+        }
+
         if (session.pingInFlight) {
             if (nowMs >= session.lastPingSentMs &&
                 (nowMs - session.lastPingSentMs) >= m_config.pingTimeoutMs) {
@@ -435,6 +453,37 @@ void Http2Server::handleTimerTick() noexcept {
     }
 }
 
+void Http2Server::expireDeferredStreams(ClientSession& session, std::uint64_t nowMs) noexcept {
+    std::array<std::int32_t, StreamManager::kMaxSlots> expired {};
+    const std::size_t count =
+        session.streamManager.takeExpiredDeferred(nowMs, expired.data(), expired.size());
+    if (count == 0) [[likely]] {
+        return;
+    }
+
+    // If the ProblemDetails body cannot be built (out of memory), the 504 status is still sent.
+    Http2Response timeoutResponse {};
+    (void)timeoutResponse.setProblemDetails(
+        504,
+        "TIMED_OUT_REQUEST",
+        "Gateway Timeout",
+        "5G NF did not produce a response within the maximum response time");
+
+    bool ok = true;
+    for (std::size_t i = 0; i < count && ok; ++i) {
+        // If the 504 cannot be queued, reset only this stream; if that fails too, close the connection.
+        ok = submitSessionResponse(session, expired[i], timeoutResponse) ||
+             session.engine.submitRstStream(expired[i], kHttp2InternalError);
+    }
+
+    ok = ok && flushOutbound(session);
+    syncSessionStreamCount(session);
+
+    if (!ok || !session.engine.isAlive()) {
+        (void)m_transport->closeConnection(session.connectionId);
+    }
+}
+
 void Http2Server::handleRequestComplete(ClientSession& session,
                                         const Http2Request& request,
                                         Http2Response& response) noexcept {
@@ -454,6 +503,12 @@ void Http2Server::handleRequestComplete(ClientSession& session,
 
     if (response.isDeferred()) {
         // Keep stream open; NF worker will later invoke submitResponseAsync(connId, streamId, resp).
+        // If no reply arrives in time, handleTimerTick() answers 504 TIMED_OUT_REQUEST.
+        const std::uint32_t maxRspTimeMs = request.sbiMaxRspTimeMs();
+        const std::uint32_t timeoutMs =
+            (maxRspTimeMs > 0) ? maxRspTimeMs : m_config.deferredResponseTimeoutMs;
+        // Cannot fail: the stream's slot exists while its request callback runs.
+        (void)session.streamManager.markDeferred(request.streamId, monotonicMillis() + timeoutMs);
         return;
     }
 

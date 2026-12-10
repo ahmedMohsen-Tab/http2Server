@@ -99,10 +99,13 @@ public:
 
         slot->connectionId = connectionId;
         slot->streamId = streamId;
-        slot->valid = slot->response.copyFrom(response);
+        const bool copied = slot->response.copyFrom(response);
+        slot->valid = copied;
 
+        // After this store the consumer owns the slot (it may already be reset or reused),
+        // so return the local copy instead of reading slot->valid again.
         slot->sequence.store(pos + 1U, std::memory_order_release);
-        return slot->valid;
+        return copied;
     }
 
     /**

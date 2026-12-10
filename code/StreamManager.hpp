@@ -104,6 +104,26 @@ public:
      */
     [[nodiscard]] bool shouldAbortOversizedStream(std::int32_t streamId) const noexcept;
 
+    /**
+     * @brief Marks a dispatched stream as deferred: its reply must arrive before @p deadlineMs
+     *        (monotonic milliseconds). Returns false if @p streamId is not open.
+     */
+    bool markDeferred(std::int32_t streamId, std::uint64_t deadlineMs) noexcept;
+
+    /**
+     * @brief Claims the single reply of a deferred stream. Returns false if the stream is closed,
+     *        was never deferred, or was already answered (by the app or by its deadline).
+     */
+    [[nodiscard]] bool claimDeferredReply(std::int32_t streamId) noexcept;
+
+    /**
+     * @brief Claims up to @p capacity deferred streams whose deadline is `< nowMs` and writes
+     *        their stream IDs to @p out. Returns how many were written.
+     */
+    [[nodiscard]] std::size_t takeExpiredDeferred(std::uint64_t nowMs,
+                                                  std::int32_t* out,
+                                                  std::size_t capacity) noexcept;
+
     [[nodiscard]] std::size_t activeStreamCount() const noexcept {
         return m_activeCount;
     }
@@ -119,6 +139,10 @@ private:
         Http2Request request {};
     };
 
+    /// Returned by findSlotIndex() when the stream has no slot.
+    static constexpr std::size_t kNoSlot = kMaxSlots;
+
+    [[nodiscard]] std::size_t findSlotIndex(std::int32_t streamId) const noexcept;
     [[nodiscard]] StreamSlot* findActiveSlot(std::int32_t streamId) noexcept;
     [[nodiscard]] const StreamSlot* findActiveSlot(std::int32_t streamId) const noexcept;
 
@@ -132,7 +156,15 @@ private:
 
     Http2Response m_scratchResponse {};
     std::array<StreamSlot, kMaxSlots> m_slots {};
+
+    /// Reply deadline per slot in monotonic ms; 0 = no deferred reply pending.
+    /// Kept apart from m_slots so the timer tick scans 2 KiB instead of every slot.
+    std::array<std::uint64_t, kMaxSlots> m_replyDeadlineMs {};
     std::size_t m_activeCount {0};
+
+    /// Largest distance (in slots) between any open stream and its home slot.
+    /// Lookups only need to check this many slots past the home slot.
+    std::size_t m_maxProbeDistance {0};
 };
 
 #endif // STREAM_MANAGER_HPP_

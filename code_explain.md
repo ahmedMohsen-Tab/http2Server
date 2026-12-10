@@ -9,6 +9,7 @@ This document explains how this C++20 Linux HTTP/2 cleartext (`h2c`) server is b
 1. **Dual-Mode Request Execution (Zero-Queue Inline + Lock-Free Deferred Async):**
    * **Inline Fast Path:** Populate `Http2Response` directly inside `RequestCallback` for zero-queue, zero-lock RAM lookups (e.g., NRF discovery cache, UDM/AUSF vectors).
    * **Chained NF Async Path:** Call `response.defer()` inside `RequestCallback` when your NF (e.g., AMF or SMF) must call another NF or N4/PFCP first, then complete the stream from **any worker thread** via `server.submitResponseAsync(req.connectionId, req.streamId, asyncResp)` backed by a pre-allocated Vyukov lock-free MPSC ring buffer (`AsyncResponseQueue`) + `eventfd` wakeup.
+   * **Deferred deadline:** if no reply arrives within the request's `3gpp-sbi-max-rsp-time` (or `deferredResponseTimeoutMs`, default 5000 ms), the server answers `504 Gateway Timeout` (`TIMED_OUT_REQUEST`) and drops any later reply for that stream. If `submitResponseAsync()` returns `false` (queue full), retry or let the deadline answer.
 2. **3GPP TS 29.500 / TS 29.571 SBI Semantics:**
    * Zero-allocation `3gpp-sbi-max-rsp-time`, `3gpp-sbi-message-priority` (`0..31`), `3gpp-sbi-sender-timestamp`, `3gpp-sbi-target-apiroot`, `3gpp-sbi-callback`, and `authorization` accessors on `Http2Request`.
    * RFC 7807 `SbiProblemDetails` (`application/problem+json`) serializer on `Http2Response`.

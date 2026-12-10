@@ -67,6 +67,14 @@ struct Http2ServerConfig {
     std::size_t asyncResponseQueueSize {1024};
 
     /**
+     * @brief Deadline in milliseconds for a deferred response when the request has no
+     *        @c 3gpp-sbi-max-rsp-time header (must be `> 0`).
+     * @details When the deadline passes without a @c submitResponseAsync reply, the server answers
+     *          @c 504 @c TIMED_OUT_REQUEST and drops any later reply for that stream.
+     */
+    std::uint32_t deferredResponseTimeoutMs {5000};
+
+    /**
      * @brief Idle interval in milliseconds before sending an HTTP/2 @c PING frame (`0` = disabled).
      */
     std::uint32_t pingIntervalMs {0};
@@ -82,7 +90,7 @@ struct Http2ServerConfig {
     [[nodiscard]] bool isValid() const noexcept {
         if (!tcpConfig.isValid() || maxConcurrentStreamsPerConn == 0 ||
             maxConcurrentStreamsPerConn > 256U || initialWindowSizeBytes == 0 ||
-            asyncResponseQueueSize < 2U) {
+            asyncResponseQueueSize < 2U || deferredResponseTimeoutMs == 0) {
             return false;
         }
         if (pingIntervalMs > 0 && pingTimeoutMs == 0) {

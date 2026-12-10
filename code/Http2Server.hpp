@@ -101,6 +101,7 @@ private:
     void handleDisconnect(TcpServer::ConnectionId connectionId) noexcept;
     void handleWakeup() noexcept;
     void handleTimerTick() noexcept;
+    void expireDeferredStreams(ClientSession& session, std::uint64_t nowMs) noexcept;
 
     void handleRequestComplete(ClientSession& session,
                                const Http2Request& request,
