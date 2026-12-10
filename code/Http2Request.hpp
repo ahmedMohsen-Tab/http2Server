@@ -1,5 +1,5 @@
-#ifndef HTTP2_REQUEST_HPP_
-#define HTTP2_REQUEST_HPP_
+#ifndef HTTP2_SERVER_HTTP2_REQUEST_HPP_
+#define HTTP2_SERVER_HTTP2_REQUEST_HPP_
 
 #include "SbiProblemDetails.hpp"
 #include "nghttp2/IHttp2Engine.hpp"
@@ -10,6 +10,8 @@
 #include <cstring>
 #include <string_view>
 #include <vector>
+
+namespace http2::server {
 
 /**
  * @file Http2Request.hpp
@@ -282,4 +284,6 @@ private:
     std::vector<std::byte> m_body {};
 };
 
-#endif // HTTP2_REQUEST_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_HTTP2_REQUEST_HPP_

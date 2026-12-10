@@ -1,9 +1,11 @@
-#ifndef UNIQUE_FD_HPP_
-#define UNIQUE_FD_HPP_
+#ifndef HTTP2_SERVER_UNIQUE_FD_HPP_
+#define HTTP2_SERVER_UNIQUE_FD_HPP_
 
 #include <unistd.h>
 
 #include <utility>
+
+namespace http2::server {
 
 /**
  * @file UniqueFd.hpp
@@ -115,4 +117,6 @@ private:
     int m_fd {-1}; ///< The managed POSIX file descriptor, or -1 when empty.
 };
 
-#endif // UNIQUE_FD_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_UNIQUE_FD_HPP_

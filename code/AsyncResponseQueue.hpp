@@ -1,5 +1,5 @@
-#ifndef ASYNC_RESPONSE_QUEUE_HPP_
-#define ASYNC_RESPONSE_QUEUE_HPP_
+#ifndef HTTP2_SERVER_ASYNC_RESPONSE_QUEUE_HPP_
+#define HTTP2_SERVER_ASYNC_RESPONSE_QUEUE_HPP_
 
 #include "Http2Response.hpp"
 
@@ -7,6 +7,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+
+namespace http2::server {
 
 /**
  * @file AsyncResponseQueue.hpp
@@ -161,4 +163,6 @@ private:
     alignas(64) std::size_t m_dequeuePos {0};
 };
 
-#endif // ASYNC_RESPONSE_QUEUE_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_ASYNC_RESPONSE_QUEUE_HPP_

@@ -1,5 +1,5 @@
-#ifndef NGHTTP2_ENGINE_HPP_
-#define NGHTTP2_ENGINE_HPP_
+#ifndef HTTP2_SERVER_NGHTTP2_ENGINE_HPP_
+#define HTTP2_SERVER_NGHTTP2_ENGINE_HPP_
 
 #include "IHttp2Engine.hpp"
 
@@ -13,6 +13,8 @@
 
 /// Forward declaration of the opaque nghttp2 C session handle to avoid leaking C headers.
 struct nghttp2_session;
+
+namespace http2::server {
 
 /**
  * @class NgHttp2Engine
@@ -122,4 +124,6 @@ private:
     std::uint32_t m_initialWindowSize {65535};  ///< Local stream flow-control window size in bytes.
 };
 
-#endif // NGHTTP2_ENGINE_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_NGHTTP2_ENGINE_HPP_

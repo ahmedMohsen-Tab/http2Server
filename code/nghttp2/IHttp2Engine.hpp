@@ -1,9 +1,11 @@
-#ifndef I_HTTP2_ENGINE_HPP_
-#define I_HTTP2_ENGINE_HPP_
+#ifndef HTTP2_SERVER_I_HTTP2_ENGINE_HPP_
+#define HTTP2_SERVER_I_HTTP2_ENGINE_HPP_
 
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+
+namespace http2::server {
 
 /**
  * @file IHttp2Engine.hpp
@@ -129,4 +131,6 @@ public:
     [[nodiscard]] virtual bool isAlive() const noexcept = 0;
 };
 
-#endif // I_HTTP2_ENGINE_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_I_HTTP2_ENGINE_HPP_

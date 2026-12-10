@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace http2::server {
+
 /**
  * @file Http2ServerConfig.hpp
  * @brief Configuration parameters for the 5G Core Ultra-Low-Latency Http2Server.
@@ -99,5 +101,7 @@ struct Http2ServerConfig {
         return true;
     }
 };
+
+} // namespace http2::server
 
 #endif // HTTP2_SERVER_CONFIG_HPP_

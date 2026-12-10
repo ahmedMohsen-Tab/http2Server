@@ -1,5 +1,5 @@
-#ifndef TCP_SERVER_HPP_
-#define TCP_SERVER_HPP_
+#ifndef HTTP2_SERVER_TCP_SERVER_HPP_
+#define HTTP2_SERVER_TCP_SERVER_HPP_
 
 #include "TcpServerConfig.hpp"
 #include "UniqueFd.hpp"
@@ -10,6 +10,8 @@
 #include <pthread.h>
 #include <sys/uio.h>
 #include <vector>
+
+namespace http2::server {
 
 /**
  * @file tcpServer.hpp
@@ -242,4 +244,6 @@ private:
     alignas(64) std::atomic<bool> m_running {false};
 };
 
-#endif // TCP_SERVER_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_TCP_SERVER_HPP_

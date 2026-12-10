@@ -12,6 +12,8 @@
 #include <unistd.h>
 #include <utility>
 
+using namespace http2::server;
+
 namespace {
 
 [[nodiscard]] bool isFdOpen(int fd) noexcept {

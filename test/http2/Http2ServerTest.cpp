@@ -28,6 +28,8 @@
 #include <unistd.h>
 #include <vector>
 
+using namespace http2::server;
+
 namespace {
 
 class LoopbackH2Client {

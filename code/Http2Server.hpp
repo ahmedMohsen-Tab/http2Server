@@ -16,6 +16,8 @@
 #include <memory>
 #include <vector>
 
+namespace http2::server {
+
 /**
  * @file Http2Server.hpp
  * @brief 5G Core Service-Based Interface (SBI) Ultra-Low-Latency HTTP/2 (h2c) server.
@@ -138,6 +140,7 @@ private:
     void* m_userContext {nullptr};
 
     AsyncResponseQueue m_asyncQueue {};
+    Http2Response m_timeoutResponse {}; ///< 504 TIMED_OUT_REQUEST, built once in start().
     std::vector<std::unique_ptr<ClientSession>> m_sessions {};
     std::uint64_t m_pingSequence {0};
 
@@ -145,5 +148,7 @@ private:
     std::atomic<bool> m_draining {false};
     std::unique_ptr<TcpServer> m_transport {}; ///< Created last in start(), closed first in stop().
 };
+
+} // namespace http2::server
 
 #endif // HTTP2_SERVER_HPP_

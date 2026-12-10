@@ -1,5 +1,5 @@
-#ifndef STREAM_MANAGER_HPP_
-#define STREAM_MANAGER_HPP_
+#ifndef HTTP2_SERVER_STREAM_MANAGER_HPP_
+#define HTTP2_SERVER_STREAM_MANAGER_HPP_
 
 #include "Http2Request.hpp"
 #include "Http2Response.hpp"
@@ -8,6 +8,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+
+namespace http2::server {
 
 /**
  * @file StreamManager.hpp
@@ -167,4 +169,6 @@ private:
     std::size_t m_maxProbeDistance {0};
 };
 
-#endif // STREAM_MANAGER_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_STREAM_MANAGER_HPP_

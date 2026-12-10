@@ -7,6 +7,8 @@
 
 #include <algorithm>
 
+namespace http2::server {
+
 namespace {
 
 [[nodiscard]] constexpr std::size_t slotIndexFor(std::int32_t streamId) noexcept {
@@ -124,11 +126,7 @@ void StreamManager::onRequestComplete(std::int32_t streamId) noexcept {
 
     if (slot->payloadTooLarge) [[unlikely]] {
         if (m_rejectCallback) {
-            (void)m_scratchResponse.setProblemDetails(
-                413,
-                "PAYLOAD_TOO_LARGE",
-                "Payload Too Large",
-                "Request payload exceeds maximum configured SBI body size");
+            (void)m_scratchResponse.setProblemDetailsStatic(413, SbiErrorBodies::kPayloadTooLarge);
             m_rejectCallback(m_userContext, streamId, m_scratchResponse);
         }
         return;
@@ -256,3 +254,5 @@ const StreamManager::StreamSlot* StreamManager::findActiveSlot(std::int32_t stre
     const std::size_t idx = findSlotIndex(streamId);
     return (idx == kNoSlot) ? nullptr : &m_slots[idx];
 }
+
+} // namespace http2::server

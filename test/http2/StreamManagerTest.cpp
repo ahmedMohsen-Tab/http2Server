@@ -13,6 +13,8 @@
 #include <string>
 #include <unordered_map>
 
+using namespace http2::server;
+
 namespace {
 
 struct DispatchRecorder {

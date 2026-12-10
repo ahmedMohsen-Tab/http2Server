@@ -1,11 +1,13 @@
-#ifndef I_HTTP2_SERVER_HPP_
-#define I_HTTP2_SERVER_HPP_
+#ifndef HTTP2_SERVER_I_HTTP2_SERVER_HPP_
+#define HTTP2_SERVER_I_HTTP2_SERVER_HPP_
 
 #include "Http2Request.hpp"
 #include "Http2Response.hpp"
 
 #include <cstddef>
 #include <cstdint>
+
+namespace http2::server {
 
 /**
  * @file IHttp2Server.hpp
@@ -84,4 +86,6 @@ public:
     virtual bool stop() noexcept = 0;
 };
 
-#endif // I_HTTP2_SERVER_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_I_HTTP2_SERVER_HPP_

@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+using namespace http2::server;
+
 namespace {
 
 constexpr std::array<Http2HeaderField, 2> makeDefaultResponseHeaders(std::string_view status = "200") {

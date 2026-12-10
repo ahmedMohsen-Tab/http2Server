@@ -25,6 +25,8 @@
  */
 #if defined(__x86_64__) || defined(_M_X64)
 #include <immintrin.h>
+
+namespace http2::server {
 #define CPU_PAUSE() _mm_pause()
 #elif defined(__aarch64__)
 #define CPU_PAUSE() asm volatile("yield" ::: "memory")
@@ -716,3 +718,5 @@ void TcpServer::run() noexcept {
     closeAllSlots(true);
     stop();
 }
+
+} // namespace http2::server

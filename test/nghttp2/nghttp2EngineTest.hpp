@@ -1,5 +1,5 @@
-#ifndef NGHTTP2_ENGINE_TEST_HPP_
-#define NGHTTP2_ENGINE_TEST_HPP_
+#ifndef HTTP2_SERVER_NGHTTP2_ENGINE_TEST_HPP_
+#define HTTP2_SERVER_NGHTTP2_ENGINE_TEST_HPP_
 
 #include "nghttp2/nghttp2Engine.hpp"
 
@@ -16,6 +16,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+namespace http2::server {
 
 /**
  * @file nghttp2EngineTest.hpp
@@ -324,4 +326,6 @@ protected:
     InMemoryHttp2Client client {};
 };
 
-#endif // NGHTTP2_ENGINE_TEST_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_NGHTTP2_ENGINE_TEST_HPP_

@@ -22,6 +22,8 @@
 #include <string>
 #include <thread>
 
+using namespace http2::server;
+
 namespace {
 
 std::atomic<bool> g_shutdownRequested {false};

@@ -23,6 +23,8 @@
 #include <unordered_map>
 #include <unistd.h>
 
+using namespace http2::server;
+
 namespace {
 
 [[nodiscard]] int connectLoopback(std::uint16_t port) {

@@ -14,6 +14,8 @@
 #include <memory>
 #include <vector>
 
+namespace http2::server {
+
 /**
  * @struct NgHttp2Engine::StreamBodyBuffer
  * @brief Owns a copy of an in-flight response payload until @c nghttp2 finishes streaming it.
@@ -385,3 +387,5 @@ void NgHttp2Engine::releaseStreamBody(std::int32_t streamId) noexcept {
         curr = &((*curr)->next);
     }
 }
+
+} // namespace http2::server

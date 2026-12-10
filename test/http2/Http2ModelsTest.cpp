@@ -17,6 +17,8 @@
 #include <thread>
 #include <vector>
 
+using namespace http2::server;
+
 TEST(Http2ServerConfigTest, Validates5gSbiConfiguration) {
     Http2ServerConfig cfg {};
     EXPECT_FALSE(cfg.isValid());
@@ -77,6 +79,37 @@ TEST(Http2ResponseTest, Formats3gppProblemDetailsAndDeferFlag) {
     EXPECT_EQ(
         resp.bodyAsStringView(),
         R"({"status":503,"title":"Service Unavailable","detail":"Overload on \"SMF-01\"","cause":"CONGESTION"})");
+}
+
+TEST(Http2ResponseTest, ConstantErrorBodiesMatchTheSerializerAndAreNotCopied) {
+    struct Case {
+        int status;
+        std::string_view cause;
+        std::string_view title;
+        std::string_view detail;
+        std::string_view constant;
+    };
+    const Case cases[] = {
+        {413, "PAYLOAD_TOO_LARGE", "Payload Too Large",
+         "Request payload exceeds maximum configured SBI body size", SbiErrorBodies::kPayloadTooLarge},
+        {503, "CONGESTION", "Service Unavailable",
+         "5G NF is experiencing overload; retry on alternate NF instance", SbiErrorBodies::kCongestion},
+        {504, "TIMED_OUT_REQUEST", "Gateway Timeout",
+         "5G NF did not produce a response within the maximum response time", SbiErrorBodies::kTimedOutRequest},
+    };
+    for (const Case& c : cases) {
+        Http2Response serialized {};
+        serialized.reserve(256, 1024);
+        ASSERT_TRUE(serialized.setProblemDetails(c.status, c.cause, c.title, c.detail));
+
+        Http2Response constant {};
+        constant.reserve(256, 0);
+        ASSERT_TRUE(constant.setProblemDetailsStatic(c.status, c.constant));
+        EXPECT_EQ(constant.statusCode, c.status);
+        EXPECT_EQ(constant.findHeader("content-type"), "application/problem+json");
+        EXPECT_EQ(constant.bodyAsStringView(), serialized.bodyAsStringView()) << c.cause;
+        EXPECT_EQ(constant.bodyData(), reinterpret_cast<const std::byte*>(c.constant.data())) << "body was copied";
+    }
 }
 
 TEST(AsyncResponseQueueTest, MultiProducerSingleConsumerLockFreeStress) {

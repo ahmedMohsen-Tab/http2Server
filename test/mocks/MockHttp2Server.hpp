@@ -1,5 +1,5 @@
-#ifndef MOCK_HTTP2_SERVER_HPP_
-#define MOCK_HTTP2_SERVER_HPP_
+#ifndef HTTP2_SERVER_MOCK_HTTP2_SERVER_HPP_
+#define HTTP2_SERVER_MOCK_HTTP2_SERVER_HPP_
 
 #include "IHttp2Server.hpp"
 
@@ -7,6 +7,8 @@
 
 #include <cstddef>
 #include <cstdint>
+
+namespace http2::server {
 
 /**
  * @file MockHttp2Server.hpp
@@ -42,4 +44,6 @@ public:
     MOCK_METHOD(bool, stop, (), (noexcept, override));
 };
 
-#endif // MOCK_HTTP2_SERVER_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_MOCK_HTTP2_SERVER_HPP_

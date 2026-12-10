@@ -1,9 +1,11 @@
-#ifndef TCP_SERVER_CONFIG_HPP_
-#define TCP_SERVER_CONFIG_HPP_
+#ifndef HTTP2_SERVER_TCP_SERVER_CONFIG_HPP_
+#define HTTP2_SERVER_TCP_SERVER_CONFIG_HPP_
 
 #include <cstddef>
 #include <cstdint>
 #include <string>
+
+namespace http2::server {
 
 /**
  * @file TcpServerConfig.hpp
@@ -113,4 +115,6 @@ struct TcpServerConfig {
     }
 };
 
-#endif // TCP_SERVER_CONFIG_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_TCP_SERVER_CONFIG_HPP_

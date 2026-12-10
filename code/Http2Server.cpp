@@ -12,6 +12,8 @@
 #include <thread>
 #include <utility>
 
+namespace http2::server {
+
 namespace {
 
 constexpr std::uint32_t kHttp2InternalError = 0x2U; ///< RFC 9113 section 7 INTERNAL_ERROR.
@@ -48,6 +50,12 @@ bool Http2Server::start(RequestCallback callback, void* userContext) noexcept {
     if (!m_asyncQueue.init(m_config.asyncResponseQueueSize,
                            m_config.streamHeaderReserveBytes,
                            m_config.streamBodyReserveBytes)) {
+        return false;
+    }
+
+    // Built once here, so an expired deadline costs no encoding or allocation on the I/O thread.
+    m_timeoutResponse.reserve(256, 0);
+    if (!m_timeoutResponse.setProblemDetailsStatic(504, SbiErrorBodies::kTimedOutRequest)) {
         return false;
     }
 
@@ -461,18 +469,11 @@ void Http2Server::expireDeferredStreams(ClientSession& session, std::uint64_t no
         return;
     }
 
-    // If the ProblemDetails body cannot be built (out of memory), the 504 status is still sent.
-    Http2Response timeoutResponse {};
-    (void)timeoutResponse.setProblemDetails(
-        504,
-        "TIMED_OUT_REQUEST",
-        "Gateway Timeout",
-        "5G NF did not produce a response within the maximum response time");
 
     bool ok = true;
     for (std::size_t i = 0; i < count && ok; ++i) {
         // If the 504 cannot be queued, reset only this stream; if that fails too, close the connection.
-        ok = submitSessionResponse(session, expired[i], timeoutResponse) ||
+        ok = submitSessionResponse(session, expired[i], m_timeoutResponse) ||
              session.engine.submitRstStream(expired[i], kHttp2InternalError);
     }
 
@@ -488,11 +489,7 @@ void Http2Server::handleRequestComplete(ClientSession& session,
                                         const Http2Request& request,
                                         Http2Response& response) noexcept {
     if (isOverloadedForRequest(session, request)) [[unlikely]] {
-        (void)response.setProblemDetails(
-            503,
-            "CONGESTION",
-            "Service Unavailable",
-            "5G NF is experiencing overload; retry on alternate NF instance");
+        (void)response.setProblemDetailsStatic(503, SbiErrorBodies::kCongestion);
         (void)submitSessionResponse(session, request.streamId, response);
         return;
     }
@@ -573,3 +570,5 @@ void Http2Server::onSessionPingAck(void* userContext,
     auto* session = static_cast<ClientSession*>(userContext);
     session->owner->handlePingAck(*session, opaquePayload);
 }
+
+} // namespace http2::server

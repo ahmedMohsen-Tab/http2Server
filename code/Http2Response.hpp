@@ -1,5 +1,5 @@
-#ifndef HTTP2_RESPONSE_HPP_
-#define HTTP2_RESPONSE_HPP_
+#ifndef HTTP2_SERVER_HTTP2_RESPONSE_HPP_
+#define HTTP2_SERVER_HTTP2_RESPONSE_HPP_
 
 #include "SbiProblemDetails.hpp"
 #include "nghttp2/IHttp2Engine.hpp"
@@ -10,6 +10,8 @@
 #include <cstring>
 #include <string_view>
 #include <vector>
+
+namespace http2::server {
 
 /**
  * @file Http2Response.hpp
@@ -154,6 +156,21 @@ public:
     /**
      * @brief Convenience helper formatting a 3GPP @c ProblemDetails error response.
      */
+    /**
+     * @brief Sets a ProblemDetails response whose JSON body is a constant, without copying or encoding it.
+     * @param constantJson JSON that outlives the response, e.g. one of @ref SbiErrorBodies.
+     * @return @c false if the content-type header does not fit.
+     */
+    bool setProblemDetailsStatic(int status, std::string_view constantJson) noexcept {
+        reset();
+        statusCode = status;
+        if (!addHeader("content-type", SbiHeaders::kProblemJsonMediaType)) {
+            return false;
+        }
+        setBodyStatic(constantJson);
+        return true;
+    }
+
     bool setProblemDetails(int status,
                            std::string_view cause,
                            std::string_view title = {},
@@ -232,4 +249,6 @@ private:
     std::size_t m_staticBodySize {0};
 };
 
-#endif // HTTP2_RESPONSE_HPP_
+} // namespace http2::server
+
+#endif // HTTP2_SERVER_HTTP2_RESPONSE_HPP_
